@@ -1,0 +1,17 @@
+{
+  "name": "n8n-lead-qualifier",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "n8n workflow that scores inbound leads with Claude, logs them to Google Sheets and alerts Slack",
+  "scripts": {
+    "demo": "node src/run-samples.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest"
+  }
+}
