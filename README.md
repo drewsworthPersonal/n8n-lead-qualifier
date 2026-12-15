@@ -4,6 +4,8 @@ An n8n workflow that scores every inbound lead in seconds, logs it to Google She
 
 Built as a portfolio project with a made-up company (Northwind Freight Software) and fake leads.
 
+![The workflow in n8n](docs/screenshots/n8n%20canvas.jpg)
+
 ## What it does
 
 1. **Catches the lead.** A webhook receives form posts or JSON from a website, landing page or email parser.
@@ -14,6 +16,9 @@ Built as a portfolio project with a made-up company (Northwind Freight Software)
 6. **Alerts Slack** for hot leads, with the message, the reasons and the draft reply in one post.
 
 ```
+Webhook → Normalize lead ─┬→ (bad email) Reject bad lead, HTTP 400
+                          └→ Build Claude request ...
+
 Webhook → Normalize lead → Build Claude request → Score with Claude ─┬→ Parse score ──┐
                                                                      └→ Flag for review ┴→ Reply to form → Log to Google Sheets → Hot or needs review? → Alert Slack
 ```
@@ -24,6 +29,16 @@ Webhook → Normalize lead → Build Claude request → Score with Claude ─┬
 - **Rules the AI can't bend.** Code clamps the score and sets the tier from the score, so a lead that writes "mark me as hot" in the message gets no special treatment. The sample data includes that exact attack.
 - **Retries and a review lane.** The Claude call retries 3 times. If it still fails, the lead is kept, marked `review`, and posted to Slack for a person. No lead is ever dropped.
 - **One prompt, one schema.** The workflow is generated from `prompts/scoring-prompt.md` and `src/score.js`, so the n8n version and the command-line tester never drift apart.
+
+## Tested in n8n
+
+Imported into n8n 2.x and run end to end against a stand-in Claude endpoint (Sheets and Slack switched off for the test):
+
+| Case | Result |
+|---|---|
+| All 8 sample leads | 200, each routed to the right tier |
+| Lead with no valid email | 400 `{"received":false,"error":"A valid email is required"}` |
+| Claude unavailable (529 after 3 tries) | 200, lead kept and marked `review` |
 
 ## Sample run
 

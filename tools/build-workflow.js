@@ -121,7 +121,12 @@ const nodes = [
     responseMode: "responseNode",
     options: {},
   }, { webhookId: crypto.randomUUID() }),
-  node("Normalize lead", "n8n-nodes-base.code", 2, [220, 300], { jsCode: normalizeCode }),
+  node("Normalize lead", "n8n-nodes-base.code", 2, [220, 300], { jsCode: normalizeCode }, { onError: "continueErrorOutput" }),
+  node("Reject bad lead", "n8n-nodes-base.respondToWebhook", 1.1, [440, 500], {
+    respondWith: "json",
+    responseBody: '={{ JSON.stringify({ received: false, error: "A valid email is required" }) }}',
+    options: { responseCode: 400 },
+  }),
   node("Build Claude request", "n8n-nodes-base.code", 2, [440, 300], { jsCode: buildRequestCode }),
   node("Score with Claude", "n8n-nodes-base.httpRequest", 4.2, [660, 300], {
     method: "POST",
@@ -187,7 +192,7 @@ const nodes = [
 const link = (to) => ({ node: to, type: "main", index: 0 });
 const connections = {
   "Lead webhook": { main: [[link("Normalize lead")]] },
-  "Normalize lead": { main: [[link("Build Claude request")]] },
+  "Normalize lead": { main: [[link("Build Claude request")], [link("Reject bad lead")]] },
   "Build Claude request": { main: [[link("Score with Claude")]] },
   "Score with Claude": { main: [[link("Parse score")], [link("Flag for review")]] },
   "Parse score": { main: [[link("Reply to form")]] },
